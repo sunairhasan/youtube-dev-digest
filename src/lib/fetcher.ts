@@ -11,7 +11,8 @@ export async function fetchChannelFeed(
   channelName: string,
   maxItems = 2
 ): Promise<RssVideoEntry[]> {
-  const feedUrl = `https://youtube.com{encodeURIComponent(channelId)}`;
+  const host = 'https://youtube.com';
+  const feedUrl = `${host}/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
 
   const res = await fetch(feedUrl, {
     headers: { 'User-Agent': 'YouTubeDevDigestBot/1.0' },
@@ -46,7 +47,7 @@ export async function fetchChannelFeed(
       channel_id: channelId,
       channel_name: channelName,
       title,
-      url: `https://youtube.com{videoId}`,
+      url: `${host}/watch?v=${videoId}`,
       thumbnail_url: thumbnailUrl,
       published_at: publishedAt,
       description,

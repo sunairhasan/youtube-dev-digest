@@ -48,7 +48,7 @@ Rules:
 - topic_tag: Must be strictly one of: ${ALLOWED_TOPICS.join(', ')}.`;
 
   const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     contents: prompt,
     config: {
       responseMimeType: 'application/json',
