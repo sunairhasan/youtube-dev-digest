@@ -47,11 +47,19 @@ Rules:
 - tools_mentioned: Specific AI models, frameworks, SDKs, MCP servers, or developer tools mentioned (empty array if none).
 - topic_tag: Must be strictly one of: ${ALLOWED_TOPICS.join(', ')}.`;
 
+  const modelsToTry = [
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+  ];
+
   let response;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  let lastError: unknown;
+
+  for (const modelName of modelsToTry) {
     try {
       response = await ai.models.generateContent({
-        model: 'gemini-3.5-flash-lite',
+        model: modelName,
         contents: prompt,
         config: {
           responseMimeType: 'application/json',
@@ -73,17 +81,25 @@ Rules:
           },
         },
       });
+      lastError = null;
       break;
     } catch (err: unknown) {
+      lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
       const isTransient =
         msg.includes('503') || msg.includes('429') || msg.includes('UNAVAILABLE');
-      if (!isTransient || attempt === 3) throw err;
-      await new Promise((r) => setTimeout(r, attempt * 3000));
+      if (!isTransient) throw err;
+      await new Promise((r) => setTimeout(r, 2000));
     }
   }
 
-  const rawJson = response?.text || '{}';
+  if (lastError || !response) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('All Gemini fallback models failed');
+  }
+
+  const rawJson = response.text || '{}';
   const parsed = JSON.parse(rawJson) as StructuredDigest;
 
   const validTag = ALLOWED_TOPICS.includes(parsed.topic_tag) ? parsed.topic_tag : 'Other';
