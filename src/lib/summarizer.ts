@@ -47,31 +47,43 @@ Rules:
 - tools_mentioned: Specific AI models, frameworks, SDKs, MCP servers, or developer tools mentioned (empty array if none).
 - topic_tag: Must be strictly one of: ${ALLOWED_TOPICS.join(', ')}.`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-3.5-flash-lite',
-    contents: prompt,
-    config: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          tldr: { type: Type.STRING },
-          key_points: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
+  let response;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              tldr: { type: Type.STRING },
+              key_points: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              tools_mentioned: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              topic_tag: { type: Type.STRING },
+            },
+            required: ['tldr', 'key_points', 'tools_mentioned', 'topic_tag'],
           },
-          tools_mentioned: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-          },
-          topic_tag: { type: Type.STRING },
         },
-        required: ['tldr', 'key_points', 'tools_mentioned', 'topic_tag'],
-      },
-    },
-  });
+      });
+      break;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isTransient =
+        msg.includes('503') || msg.includes('429') || msg.includes('UNAVAILABLE');
+      if (!isTransient || attempt === 3) throw err;
+      await new Promise((r) => setTimeout(r, attempt * 3000));
+    }
+  }
 
-  const rawJson = response.text || '{}';
+  const rawJson = response?.text || '{}';
   const parsed = JSON.parse(rawJson) as StructuredDigest;
 
   const validTag = ALLOWED_TOPICS.includes(parsed.topic_tag) ? parsed.topic_tag : 'Other';
