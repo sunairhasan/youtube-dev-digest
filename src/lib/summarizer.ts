@@ -49,8 +49,8 @@ Rules:
 
   const modelsToTry = [
     'gemini-3.5-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-2.0-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
   ];
 
   let response;
@@ -89,7 +89,7 @@ Rules:
       const isTransient =
         msg.includes('503') || msg.includes('429') || msg.includes('UNAVAILABLE');
       if (!isTransient) throw err;
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 2500));
     }
   }
 
